@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Number Maze</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:         #e8eef7;
+    --bg2:        #f0f5fc;
+    --bg3:        #dce5f2;
+    --surface:    #ffffff;
+    --border:     rgba(80,130,210,0.15);
+    --border2:    rgba(80,130,210,0.28);
+    --accent:     #3b82f6;
+    --accent2:    #2563eb;
+    --glow:       rgba(59,130,246,0.14);
+    --teal:       #0ea5a0;
+    --teal-bg:    rgba(14,165,160,0.08);
+    --teal-glow:  rgba(14,165,160,0.18);
+    --amber:      #d97706;
+    --danger:     #ef4444;
+    --muted:      rgba(60,90,150,0.5);
+    --text:       #1e3a5f;
+    --text-dim:   rgba(60,90,150,0.35);
+    --visited-bg: rgba(59,130,246,0.05);
+    --font-head:  'Plus Jakarta Sans', sans-serif;
+    --font-mono:  'JetBrains Mono', monospace;
+  }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-head);
+    min-height: 100vh; display: flex;
+    align-items: center; justify-content: center;
+    padding: 2rem 1rem; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.055) 1px, transparent 1px);
+    background-size: 36px 36px; pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: ''; position: fixed; top: -10%; left: 50%;
+    transform: translateX(-50%); width: 700px; height: 500px;
+    background: radial-gradient(ellipse, rgba(147,197,253,0.22) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; width: 100%; max-width: 500px; animation: fadeUp 0.45s ease both; }
+
+  /* heading */
+  .heading { font-family: var(--font-head); font-size: 36px; font-weight: 800; color: var(--text); line-height: 1; margin-bottom: 1.25rem; }
+  .heading em { font-style: normal; color: var(--accent2); }
+
+  /* top row: badge + dashboard btn */
+  .top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 5px 14px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    letter-spacing: 0.08em; box-shadow: 0 1px 4px rgba(59,130,246,0.06);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 5px var(--accent); transition: background 0.3s, box-shadow 0.3s; }
+  .dot.danger { background: var(--danger); box-shadow: 0 0 7px var(--danger); }
+  .dash-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 5px 14px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--accent2);
+    letter-spacing: 0.06em; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(59,130,246,0.06);
+    transition: background 0.14s, box-shadow 0.14s;
+  }
+  .dash-btn:hover { background: var(--bg2); box-shadow: 0 2px 10px rgba(59,130,246,0.1); }
+  .dash-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 10px; margin-bottom: 1.1rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px 15px; display: flex; flex-direction: column; gap: 3px; box-shadow: 0 1px 6px rgba(59,130,246,0.06); }
+  .stat-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+  .stat-val { font-family: var(--font-mono); font-size: 28px; font-weight: 500; color: var(--text); line-height: 1; transition: color 0.3s; }
+  .stat-val.accent { color: var(--accent2); }
+  .target-card {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1.5px solid rgba(59,130,246,0.3); border-radius: 14px;
+    padding: 11px 22px; text-align: center;
+    box-shadow: 0 2px 16px rgba(59,130,246,0.12);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .target-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.16em; color: var(--accent2); text-transform: uppercase; opacity: 0.75; }
+  .target-val   { font-family: var(--font-mono); font-size: 32px; font-weight: 500; color: var(--accent2); line-height: 1.1; }
+
+  /* timer */
+  .timer-wrap { margin-bottom: 0.85rem; }
+  .timer-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .timer-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+  .timer-count { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--accent2); transition: color 0.3s; }
+  .timer-count.warning { color: var(--amber); }
+  .timer-count.danger  { color: var(--danger); }
+  .timer-track { height: 6px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+  .timer-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--teal)); border-radius: 4px; transition: width 0.25s linear, background 0.5s; box-shadow: 0 0 6px rgba(59,130,246,0.3); }
+  .timer-fill.warning { background: linear-gradient(90deg, var(--amber), #f97316); }
+  .timer-fill.danger  { background: linear-gradient(90deg, var(--danger), #f87171); box-shadow: 0 0 8px rgba(239,68,68,0.4); }
+
+  /* score strip */
+  .score-strip { display: flex; align-items: center; gap: 10px; margin-bottom: 0.85rem; }
+  .score-track { flex: 1; height: 4px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .score-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--teal)); border-radius: 3px; transition: width 0.4s cubic-bezier(.4,0,.2,1); box-shadow: 0 0 6px rgba(59,130,246,0.3); }
+  .score-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  /* msg */
+  .msg { min-height: 22px; font-size: 13px; text-align: center; margin-bottom: 0.65rem; font-weight: 600; letter-spacing: 0.02em; }
+  .msg.win  { color: var(--teal); }
+  .msg.lose { color: var(--danger); }
+
+  /* grid */
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 1.15rem; }
+  .tile {
+    aspect-ratio: 1; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--surface); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: default;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    user-select: none; box-shadow: 0 1px 3px rgba(59,130,246,0.05);
+  }
+  .tile-num  { font-family: var(--font-mono); font-size: 16px; font-weight: 500; color: var(--text); line-height: 1; }
+  .tile-hint { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+  .tile.current { background: linear-gradient(145deg,#dbeafe,#bfdbfe); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,0.18), 0 2px 10px rgba(59,130,246,0.14); }
+  .tile.current .tile-num  { color: var(--accent2); font-size: 20px; }
+  .tile.current .tile-hint { color: rgba(37,99,235,0.45); }
+  .tile.visited { background: var(--visited-bg); border-color: rgba(59,130,246,0.08); box-shadow: none; opacity: 0.55; }
+  .tile.visited .tile-num { color: var(--text-dim); }
+  .tile.adjacent { background: var(--teal-bg); border-color: rgba(14,165,160,0.35); cursor: pointer; box-shadow: 0 0 10px var(--teal-glow); }
+  .tile.adjacent .tile-num  { color: var(--teal); }
+  .tile.adjacent .tile-hint { color: rgba(14,165,160,0.55); }
+  .tile.adjacent:hover { background: rgba(14,165,160,0.15); border-color: var(--teal); transform: scale(1.07); box-shadow: 0 4px 18px var(--teal-glow); z-index: 2; }
+  .tile.adjacent:active { transform: scale(0.97); }
+  .tile.locked { opacity: 0.28; }
+
+  /* buttons */
+  .btn-row { display: flex; gap: 8px; }
+  .btn { flex: 1; background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; padding: 11px 0; font-family: var(--font-head); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 1px 4px rgba(59,130,246,0.07); }
+  .btn:hover { background: var(--bg2); border-color: rgba(59,130,246,0.4); box-shadow: 0 2px 12px rgba(59,130,246,0.1); }
+  .btn:active { transform: scale(0.97); }
+  .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  /* ── overlays ── */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(14,30,60,0.5); backdrop-filter: blur(5px);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .overlay.show { display: flex; animation: fadeIn 0.25s ease; }
+  .overlay-card {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 2rem 2.25rem; text-align: center;
+    box-shadow: 0 8px 40px rgba(14,30,60,0.18);
+    max-width: 320px; width: 90%;
+    animation: popUp 0.3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .overlay-icon  { font-size: 38px; margin-bottom: 0.65rem; }
+  .overlay-title { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 0.35rem; }
+  .overlay-sub   { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.6; }
+  .overlay-sub strong { color: var(--text); font-weight: 700; }
+
+  /* level-complete stats inside overlay */
+  .ov-stats { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+  .ov-stat { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 8px; }
+  .ov-stat-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+  .ov-stat-val   { font-family: var(--font-mono); font-size: 20px; font-weight: 500; color: var(--text); line-height: 1.2; }
+  .ov-stat-val.teal { color: var(--teal); }
+
+  .overlay-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent2), #1d4ed8);
+    border: none; border-radius: 10px; padding: 13px;
+    font-family: var(--font-head); font-size: 14px; font-weight: 700;
+    color: #fff; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    box-shadow: 0 2px 12px rgba(37,99,235,0.3);
+  }
+  .overlay-btn:hover  { opacity: 0.92; }
+  .overlay-btn:active { transform: scale(0.97); }
+  .overlay-btn-sec {
+    width: 100%; margin-top: 8px;
+    background: transparent; border: 1px solid var(--border2);
+    border-radius: 10px; padding: 10px;
+    font-family: var(--font-head); font-size: 13px; font-weight: 600;
+    color: var(--muted); cursor: pointer;
+    transition: background 0.14s;
+  }
+  .overlay-btn-sec:hover { background: var(--bg2); }
+
+  /* ── dashboard overlay ── */
+  .dash-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(14,30,60,0.5); backdrop-filter: blur(5px);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .dash-overlay.show { display: flex; animation: fadeIn 0.25s ease; }
+  .dash-card {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 1.75rem 2rem;
+    box-shadow: 0 8px 40px rgba(14,30,60,0.18);
+    max-width: 420px; width: 92%;
+    animation: popUp 0.3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .dash-title  { font-size: 20px; font-weight: 800; color: var(--text); }
+  .dash-close  { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 20px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+  .dash-close:hover { background: var(--bg2); }
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+  .dash-metric { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .dash-metric-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.13em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .dash-metric-val   { font-family: var(--font-mono); font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
+  .dash-metric-val.blue { color: var(--accent2); }
+  .dash-metric-val.teal { color: var(--teal); }
+  .dash-metric-val.amber { color: var(--amber); }
+  .dash-divider { height: 1px; background: var(--border); margin-bottom: 1.25rem; }
+  .dash-history-title { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
+  .dash-history { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+  .dash-row { display: flex; align-items: center; justify-content: space-between; background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; }
+  .dash-row-lvl { font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+  .dash-row-steps { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+  .dash-row-time  { font-family: var(--font-mono); font-size: 12px; color: var(--teal); }
+  .dash-empty { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); text-align: center; padding: 1rem; }
+
+  /* animations */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes popUp  { from{opacity:0;transform:scale(0.85)} to{opacity:1;transform:scale(1)} }
+  @keyframes pop    { 0%{transform:scale(1)} 40%{transform:scale(1.16)} 100%{transform:scale(1)} }
+  @keyframes pulse  { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .tile.pop  { animation: pop 0.26s cubic-bezier(.4,0,.2,1); }
+  .pulsing   { animation: pulse 0.6s infinite; }
+</style>
+</head>
+<body>
+
+<!-- start overlay -->
+<div class="overlay show" id="start-overlay">
+  <div class="overlay-card">
+    <div class="overlay-icon">🧩</div>
+    <div class="overlay-title">NumberMaze</div>
+    <div class="overlay-sub">Start from <strong>◈</strong> and click adjacent tiles to reach the <strong>target number</strong> before time runs out. Levels go on forever — how far can you get?</div>
+    <button class="overlay-btn" onclick="startGame()">Start Game</button>
+  </div>
+</div>
+
+<!-- level complete overlay -->
+<div class="overlay" id="lvl-overlay">
+  <div class="overlay-card">
+    <div class="overlay-icon">✅</div>
+    <div class="overlay-title">Level Complete!</div>
+    <div class="overlay-sub" id="lvl-sub">Great solve — moving to the next challenge.</div>
+    <div class="ov-stats">
+      <div class="ov-stat">
+        <div class="ov-stat-label">Steps</div>
+        <div class="ov-stat-val teal" id="ov-steps">—</div>
+      </div>
+      <div class="ov-stat">
+        <div class="ov-stat-label">Time left</div>
+        <div class="ov-stat-val teal" id="ov-time">—</div>
+      </div>
+      <div class="ov-stat">
+        <div class="ov-stat-label">Score</div>
+        <div class="ov-stat-val teal" id="ov-score">—</div>
+      </div>
+    </div>
+    <button class="overlay-btn" onclick="nextLevel()">Next Level →</button>
+  </div>
+</div>
+
+<!-- time's up overlay -->
+<div class="overlay" id="timesup-overlay">
+  <div class="overlay-card">
+    <div class="overlay-icon">⏱</div>
+    <div class="overlay-title">Time's Up!</div>
+    <div class="overlay-sub">You ran out of time on <strong id="tu-lvl">Level 1</strong>. Try again!</div>
+    <button class="overlay-btn" onclick="retryLevel()">Try Again</button>
+    <button class="overlay-btn-sec" onclick="resetAll()">Restart from Level 1</button>
+  </div>
+</div>
+
+<!-- dashboard overlay -->
+<div class="dash-overlay" id="dash-overlay">
+  <div class="dash-card">
+    <div class="dash-header">
+      <span class="dash-title">📊 Dashboard</span>
+      <button class="dash-close" onclick="closeDash()">✕</button>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-metric">
+        <div class="dash-metric-label">Current Level</div>
+        <div class="dash-metric-val blue" id="d-level">1</div>
+      </div>
+      <div class="dash-metric">
+        <div class="dash-metric-label">Levels Won</div>
+        <div class="dash-metric-val teal" id="d-score">0</div>
+      </div>
+      <div class="dash-metric">
+        <div class="dash-metric-label">Best Steps</div>
+        <div class="dash-metric-val amber" id="d-best-steps">—</div>
+      </div>
+      <div class="dash-metric">
+        <div class="dash-metric-label">Best Time Left</div>
+        <div class="dash-metric-val amber" id="d-best-time">—</div>
+      </div>
+    </div>
+    <div class="dash-divider"></div>
+    <div class="dash-history-title">Level History</div>
+    <div class="dash-history" id="d-history">
+      <div class="dash-empty">No levels completed yet.</div>
+    </div>
+  </div>
+</div>
+
+<!-- main game -->
+<div class="wrap">
+  <h1 class="heading">Number<em>Maze</em></h1>
+
+  <div class="top-row">
+    <div class="badge">
+      <span class="dot" id="badge-dot"></span>
+      <span id="lvl-lbl">Level 1</span>
+    </div>
+    <button class="dash-btn" onclick="openDash()">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </button>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Current</span>
+      <span class="stat-val accent" id="cur">1</span>
+    </div>
+    <div class="target-card">
+      <div class="target-label">Target</div>
+      <div class="target-val" id="tgt">—</div>
+    </div>
+    <div class="stat" style="align-items:flex-end">
+      <span class="stat-label">Steps</span>
+      <span class="stat-val" id="steps">0</span>
+    </div>
+  </div>
+
+  <div class="timer-wrap">
+    <div class="timer-row">
+      <span class="timer-label">Time</span>
+      <span class="timer-count" id="timer-count">60s</span>
+    </div>
+    <div class="timer-track"><div class="timer-fill" id="timer-fill" style="width:100%"></div></div>
+  </div>
+
+  <div class="score-strip">
+    <div class="score-track"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
+    <span class="score-label" id="score-lbl">Score: 0</span>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="btn-row">
+    <button class="btn" onclick="undo()">
+      <svg viewBox="0 0 24 24"><path d="M3 7h10a5 5 0 0 1 0 10H3"/><polyline points="7 3 3 7 7 11"/></svg>
+      Undo
+    </button>
+    <button class="btn" onclick="newLevel(true)">
+      <svg viewBox="0 0 24 24"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+      Skip
+    </button>
+    <button class="btn" onclick="resetAll()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+      Reset
+    </button>
+  </div>
+</div>
+
+<script>
+const ROWS = 5, COLS = 5, TIME_LIMIT = 60;
+let grid = [], current = 0, target = 0, steps = 0, history = [];
+let score = 0, level = 1, timeLeft = TIME_LIMIT, timerInterval = null;
+let savedGrid, savedTarget, savedStart;
+let levelHistory = [], bestSteps = Infinity, bestTimeLeft = 0;
+
+function idx(r,c){ return r*COLS+c; }
+function pos(i)  { return [Math.floor(i/COLS), i%COLS]; }
+
+function adjacent(i){
+  const [r,c]=pos(i);
+  return [[-1,0],[1,0],[0,-1],[0,1]]
+    .map(([dr,dc])=>[r+dr,c+dc])
+    .filter(([nr,nc])=>nr>=0&&nr<ROWS&&nc>=0&&nc<COLS)
+    .map(([nr,nc])=>idx(nr,nc));
+}
+
+function buildBoard(){
+  steps=0; history=[];
+  const ops=[2,3,4,5,6,-2,-3,-4,-5,-6];
+  grid=Array.from({length:ROWS*COLS},()=>ops[Math.floor(Math.random()*ops.length)]);
+  let start=Math.floor(Math.random()*ROWS*COLS);
+  current=start; grid[start]=0;
+  let val=1,path=[start],visited=new Set([start]);
+  const pathLen=3+Math.floor(Math.random()*4);
+  for(let i=0;i<pathLen;i++){
+    const adjs=adjacent(path[path.length-1]).filter(a=>!visited.has(a));
+    if(!adjs.length) break;
+    const next=adjs[Math.floor(Math.random()*adjs.length)];
+    val+=grid[next]; path.push(next); visited.add(next);
+  }
+  target=val;
+  savedGrid=[...grid]; savedTarget=target; savedStart=start;
+}
+
+function newLevel(skip=false){
+  closeAllOverlays();
+  if(!skip) level++;
+  buildBoard();
+  document.getElementById('cur').textContent   = 1;
+  document.getElementById('tgt').textContent   = target;
+  document.getElementById('steps').textContent = 0;
+  document.getElementById('lvl-lbl').textContent = 'Level '+level;
+  setMsg('','');
+  startTimer();
+  render();
+  updateScoreStrip();
+}
+
+function startGame(){
+  document.getElementById('start-overlay').classList.remove('show');
+  // build first level (level stays 1)
+  buildBoard();
+  document.getElementById('cur').textContent   = 1;
+  document.getElementById('tgt').textContent   = target;
+  document.getElementById('steps').textContent = 0;
+  document.getElementById('lvl-lbl').textContent = 'Level 1';
+  setMsg('','');
+  startTimer();
+  render();
+  updateScoreStrip();
+}
+
+function nextLevel(){
+  newLevel(false);
+}
+
+function retryLevel(){
+  closeAllOverlays();
+  steps=0; history=[];
+  grid=[...savedGrid]; target=savedTarget; current=savedStart;
+  document.getElementById('cur').textContent   = 1;
+  document.getElementById('tgt').textContent   = target;
+  document.getElementById('steps').textContent = 0;
+  setMsg('','');
+  startTimer();
+  render();
+}
+
+function resetAll(){
+  clearInterval(timerInterval);
+  closeAllOverlays();
+  score=0; level=1; levelHistory=[];
+  bestSteps=Infinity; bestTimeLeft=0;
+  buildBoard();
+  document.getElementById('cur').textContent   = 1;
+  document.getElementById('tgt').textContent   = target;
+  document.getElementById('steps').textContent = 0;
+  document.getElementById('lvl-lbl').textContent = 'Level 1';
+  setMsg('','');
+  updateScoreStrip();
+  startTimer();
+  render();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft=TIME_LIMIT;
+  updateTimerUI();
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      document.getElementById('tu-lvl').textContent='Level '+level;
+      document.getElementById('timesup-overlay').classList.add('show');
+    }
+  },1000);
+}
+
+function updateTimerUI(){
+  const pct=(timeLeft/TIME_LIMIT)*100;
+  const el=document.getElementById('timer-count');
+  const bar=document.getElementById('timer-fill');
+  const dot=document.getElementById('badge-dot');
+  el.textContent=timeLeft+'s';
+  bar.style.width=pct+'%';
+  const isWarn=timeLeft<=10, isDanger=timeLeft<=5;
+  el.className ='timer-count'+(isDanger?' danger':isWarn?' warning':'');
+  bar.className='timer-fill' +(isDanger?' danger':isWarn?' warning':'');
+  dot.className='dot'+(isDanger?' danger':'');
+  if(isDanger) el.classList.add('pulsing'); else el.classList.remove('pulsing');
+}
+
+function render(){
+  const g=document.getElementById('grid');
+  const adjSet=new Set(adjacent(current));
+  const visitedSet=new Set(history.map(h=>h.from));
+  g.innerHTML='';
+  grid.forEach((val,i)=>{
+    const tile=document.createElement('div');
+    tile.className='tile';
+    const isCur=i===current, isAdj=adjSet.has(i), isVis=visitedSet.has(i)&&!isCur;
+    if(isCur)      tile.classList.add('current');
+    else if(isVis) tile.classList.add('visited');
+    else if(isAdj) tile.classList.add('adjacent');
+    else           tile.classList.add('locked');
+    const numStr =isCur?'◈':(val>0?'+'+val:''+val);
+    const hintStr=isCur?'here':(val>0?'+'+val:''+val);
+    tile.innerHTML=`<span class="tile-num">${numStr}</span><span class="tile-hint">${hintStr}</span>`;
+    if(isAdj) tile.onclick=()=>moveTo(i);
+    g.appendChild(tile);
+  });
+}
+
+function moveTo(i){
+  const prevVal=parseInt(document.getElementById('cur').textContent);
+  const newVal=prevVal+grid[i];
+  history.push({from:current,to:i,prevVal});
+  current=i; steps++;
+  document.getElementById('cur').textContent  =newVal;
+  document.getElementById('steps').textContent=steps;
+  render();
+  const tile=document.getElementById('grid').children[i];
+  tile.classList.add('pop');
+  setTimeout(()=>tile.classList.remove('pop'),300);
+
+  if(newVal===target){
+    clearInterval(timerInterval);
+    score++;
+
+    // record history
+    const entry={level,steps,timeLeft};
+    levelHistory.push(entry);
+    if(steps<bestSteps) bestSteps=steps;
+    if(timeLeft>bestTimeLeft) bestTimeLeft=timeLeft;
+
+    // show level-complete overlay
+    document.getElementById('lvl-sub').textContent =
+      'Level '+level+' cleared! Ready for the next one?';
+    document.getElementById('ov-steps').textContent = steps;
+    document.getElementById('ov-time').textContent  = timeLeft+'s';
+    document.getElementById('ov-score').textContent = score;
+    document.getElementById('lvl-overlay').classList.add('show');
+    updateScoreStrip();
+  }
+}
+
+function undo(){
+  if(!history.length) return;
+  const last=history.pop();
+  current=last.from; steps=Math.max(0,steps-1);
+  document.getElementById('cur').textContent  =last.prevVal;
+  document.getElementById('steps').textContent=steps;
+  setMsg('',''); render();
+}
+
+function updateScoreStrip(){
+  // fill is just a living visual — grows slightly with each win, caps at 100%
+  const pct=Math.min((score%20)/20*100,100);
+  document.getElementById('score-fill').style.width=pct+'%';
+  document.getElementById('score-lbl').textContent='Score: '+score;
+}
+
+function setMsg(text,cls){
+  const el=document.getElementById('msg');
+  el.textContent=text; el.className='msg'+(cls?' '+cls:'');
+}
+
+function closeAllOverlays(){
+  ['lvl-overlay','timesup-overlay'].forEach(id=>
+    document.getElementById(id).classList.remove('show'));
+}
+
+/* dashboard */
+function openDash(){
+  document.getElementById('d-level').textContent     = level;
+  document.getElementById('d-score').textContent     = score;
+  document.getElementById('d-best-steps').textContent= bestSteps===Infinity?'—':bestSteps;
+  document.getElementById('d-best-time').textContent = bestTimeLeft?bestTimeLeft+'s':'—';
+  const hist=document.getElementById('d-history');
+  if(!levelHistory.length){
+    hist.innerHTML='<div class="dash-empty">No levels completed yet.</div>';
+  } else {
+    hist.innerHTML=[...levelHistory].reverse().map(e=>`
+      <div class="dash-row">
+        <span class="dash-row-lvl">Level ${e.level}</span>
+        <span class="dash-row-steps">${e.steps} step${e.steps===1?'':'s'}</span>
+        <span class="dash-row-time">${e.timeLeft}s left</span>
+      </div>`).join('');
+  }
+  document.getElementById('dash-overlay').classList.add('show');
+}
+
+function closeDash(){
+  document.getElementById('dash-overlay').classList.remove('show');
+}
+
+// render board behind start screen
+buildBoard();
+document.getElementById('tgt').textContent=target;
+render();
+</script>
+</body>
+</html>
